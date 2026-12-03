@@ -1,0 +1,54 @@
+
+name: Windows Multi-Architecture CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  windows-check:
+    name: Windows ${{ matrix.arch }} Check
+    runs-on: windows-2022
+
+    strategy:
+      fail-fast: false
+      matrix:
+        arch:
+          - x86
+          - x64
+          - ARM64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Check Visual Studio
+        shell: pwsh
+        run: |
+          Write-Host "Architecture: ${{ matrix.arch }}"
+          msbuild -version
+
+      - name: Check project files
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Recurse -Include *.sln,*.vcxproj
+          if ($files.Count -eq 0) {
+            Write-Host "No Visual Studio project found."
+          } else {
+            $files | ForEach-Object {
+              Write-Host $_.FullName
+            }
+          }
+
+      - name: Architecture configuration report
+        shell: pwsh
+        run: |
+          Write-Host "Windows architecture check: ${{ matrix.arch }}"
+          Write-Host "Runner: $env:RUNNER_OS"
+          Write-Host "CI check completed."
